@@ -1,0 +1,94 @@
+'use strict';
+const el = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat('en-US');
+const names = {rpd:'Requests per day', tpm:'Tokens per minute'};
+const sample = [14400,14400,14400,12000,12000,12000,16000,16000].map((rpd,i) => ({
+  version:1, provider:'groq', scope:'example-free', model:'example-model', rpd, tpm:6000,
+  at:new Date(Date.UTC(2026,10,1+i,9)).toISOString()
+}));
+let rows = sample, groups = [], active = [], visible = 12;
+function options(select, pairs) {
+  select.replaceChildren(...pairs.map(([value,label]) => new Option(label,value)));
+}
+function reset() {
+  const map = new Map();
+  for (const r of rows) map.set(JSON.stringify([r.scope,r.model]), [r.scope,r.model]);
+  groups = [...map.values()];
+  options(el('workload'), groups.map(([scope,model],i) => [i,scope+' / '+model]));
+  selectWorkload();
+}
+function selectWorkload() {
+  const [scope,model] = groups[Number(el('workload').value)];
+  options(el('metric'), Object.entries(names).filter(([key]) => Folio.series(rows,scope,model,key).length));
+  selectMetric();
+}
+function selectMetric() {
+  active = Folio.series(rows,...groups[Number(el('workload').value)],el('metric').value);
+  const cursor = el('cursor');
+  cursor.max = active.length-1;
+  cursor.value = cursor.max;
+  cursor.disabled = active.length===1;
+  visible = 12;
+  paint();
+}
+function chart(values, idx) {
+  const svg = el('plot');
+  svg.replaceChildren();
+  const add = (tag,attrs) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+    svg.append(node);
+  };
+  const high = Math.max(1,...values);
+  const x = i => 6+(values.length===1 ? 0.5 : i/(values.length-1))*628;
+  const y = v => 150-v/high*136;
+  for (const h of [14,82,150]) add('line',{x1:0,x2:640,y1:h,y2:h,stroke:'#425450','stroke-dasharray':'3 6'});
+  let d = 'M '+x(0)+' '+y(values[0]);
+  values.slice(1).forEach((v,i) => { d += ' H '+x(i+1)+' V '+y(v); });
+  add('path',{d,fill:'none',stroke:'#87cfdf','stroke-width':3});
+  add('line',{x1:x(idx),x2:x(idx),y1:0,y2:156,stroke:'#f1ecdc','stroke-dasharray':'3 3'});
+  add('circle',{cx:x(idx),cy:y(values[idx]),r:5,fill:'#f1ecdc'});
+}
+function paint() {
+  const idx = Number(el('cursor').value), metric = el('metric').value;
+  const values = active.map(r => r[metric]);
+  const delta = i => i===0 ? 'Baseline' : fmt.format(values[i]-values[i-1]).replace(/^(?=[1-9])/,'+');
+  el('unit').textContent = names[metric];
+  el('value').textContent = fmt.format(values[idx]);
+  el('change').textContent = idx === 0 ? 'First reported limit' : (values[idx] === values[idx-1] ? 'Unchanged since previous report' : delta(idx)+' since previous report');
+  el('stamp').textContent = active[idx].at.replace('T',' ').slice(0,19)+' UTC';
+  el('start').textContent = active[0].at.slice(0,10);
+  el('end').textContent = active.at(-1).at.slice(0,10);
+  chart(values,idx);
+  const first = Math.max(0,idx-visible+1);
+  const entries = [];
+  for (let i=idx;i>=first;i--) {
+    const tr = document.createElement('tr');
+    if (i===idx) tr.className = 'selected';
+    for (const v of [active[i].at.replace('T',' ').slice(0,23),fmt.format(values[i]),delta(i)]) {
+      tr.insertCell().textContent = v;
+    }
+    entries.push(tr);
+  }
+  el('entries').replaceChildren(...entries);
+  el('count').textContent = 'Observations '+(first+1)+'–'+(idx+1)+' of '+active.length;
+  el('more').hidden = first===0;
+}
+el('open').onclick = () => el('file').click();
+el('file').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size>2_000_000) throw Error('Files must be under 2 MB.');
+    rows = Folio.parse(await file.text());
+    reset();
+    el('source').textContent = 'Imported dataset';
+    el('status').textContent = rows.length+' observations loaded in this tab.';
+  } catch (e) { el('status').textContent = e.message; }
+  event.target.value = '';
+};
+el('more').onclick = () => { visible += 50; paint(); };
+el('cursor').oninput = paint;
+el('workload').onchange = selectWorkload;
+el('metric').onchange = selectMetric;
+reset();

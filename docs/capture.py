@@ -27,7 +27,7 @@ def capture(headers, scope, model, at=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scope", required=True, help="Stable alias for one organization and tier")
+    parser.add_argument("--scope", required=True, help="Stable alias for one organization, project and tier")
     parser.add_argument("--model", required=True)
     args = parser.parse_args()
     try:

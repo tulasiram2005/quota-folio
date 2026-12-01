@@ -1,5 +1,5 @@
 import unittest
-from capture import capture
+from docs.capture import capture
 
 
 class CaptureTests(unittest.TestCase):

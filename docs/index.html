@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quota Folio · Limit history</title>
+<link rel="stylesheet" href="folio.css"><script defer src="ledger.js"></script><script defer src="app.js"></script></head>
+<body><header><a class="brand" href="./index.html"><span class="mark" aria-hidden="true">≋</span> Quota Folio</a><a href="#method">Capture guide ↓</a></header>
+<main><section class="intro"><div><h1>Limit history</h1><p>Trace the limits Groq reported to your workload.</p></div><button id="open">Import observations</button><input type="file" hidden id="file" accept=".jsonl,.ndjson,.txt"></section>
+<p role="status" id="status"></p><noscript>This notebook needs JavaScript to read observations locally.</noscript>
+<section class="sheet" aria-label="Observation notebook"><div class="toolbar"><label>Workload <select id="workload"></select></label><label>Measure <select id="metric"></select></label><small id="source">Illustrative dataset</small></div>
+<div class="figure"><div class="readout"><div id="unit"></div><strong id="value"></strong><p id="change"></p></div><div class="chart"><svg id="plot" role="img" aria-label="Reported limits across observations" viewBox="0 0 640 160" preserveAspectRatio="none"></svg><div class="axis"><span id="start"></span><span>Observation order</span><span id="end"></span></div></div></div>
+<div class="scrub"><label for="cursor">Inspect observation</label><input type="range" min="0" value="0" id="cursor"><output id="stamp" for="cursor"></output></div></section>
+<section><h2>Observation ledger</h2><p id="count"></p><div class="scroll"><table><thead><tr><th>Recorded · UTC</th><th>Reported limit</th><th>Change</th></tr></thead><tbody id="entries"></tbody></table></div><button id="more" hidden>Show earlier observations</button></section>
+<details id="method"><summary>Capture guide &amp; interpretation</summary><p>Download <a download href="./capture.py">capture.py</a> and use it on the response headers of a Groq request your application already makes. Keep the same alias for one organization, project and tier. Change the alias when any of these changes.</p>
+<pre>from capture import capture
+import json
+
+row = capture(response.headers, "lab-free", model)
+with open("limits.jsonl", "a") as log:
+    print(json.dumps(row), file=log)</pre>
+<p>Import the resulting JSONL file. It replaces the example for this tab. Files stay in memory until reload. The first observation is a baseline, and each change compares adjacent reports of the same measure. Missing headers leave gaps in the evidence. Capture timestamps mark when a change was observed. Actual enforcement can differ.</p>
+<p><a href="https://console.groq.com/docs/rate-limits">Groq header reference</a></p></details></main></body></html>
