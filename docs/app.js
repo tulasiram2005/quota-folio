@@ -78,14 +78,16 @@ el('open').onclick = () => el('file').click();
 el('file').onchange = async event => {
   const file = event.target.files[0];
   if (!file) return;
+  el('open').disabled = true;
   try {
     if (file.size>2_000_000) throw Error('Files must be under 2 MB.');
     rows = Folio.parse(await file.text());
     reset();
     el('source').textContent = 'Imported dataset';
-    el('status').textContent = rows.length+' observations loaded in this tab.';
+    el('status').textContent = rows.length+(rows.length===1 ? ' observation loaded' : ' observations loaded')+' in this tab.';
   } catch (e) { el('status').textContent = e.message; }
   event.target.value = '';
+  el('open').disabled = false;
 };
 el('more').onclick = () => { visible += 50; paint(); };
 el('cursor').oninput = paint;

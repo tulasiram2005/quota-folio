@@ -2,6 +2,8 @@
 
 A private, browser-based field notebook for investigating when Groq reported a different quota to a workload. Follow one organization, project, tier and model through its response headers. An operator can identify the last observation with the old limit and the first with the new one, then compare that interval against a deployment or configuration change.
 
+[Open Quota Folio](https://tulasiram2005.github.io/quota-folio/)
+
 ## Run
 
 From this repository, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` and open http://127.0.0.1:8000. The first screen contains explicitly illustrative observations. Python 3.9+ is sufficient for capture. The site uses plain HTML, CSS and JavaScript with system fonts and no runtime packages.
