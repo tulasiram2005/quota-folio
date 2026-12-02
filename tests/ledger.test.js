@@ -27,3 +27,15 @@ test('public incident replay imports as one baseline for each metric', () => {
     assert.deepEqual(observations.map(row => row[metric]), [limit]);
   }
 });
+
+test('change intervals use adjacent comparable reports even across missing headers', () => {
+  const {changeIndices} = require('../docs/ledger.js');
+  const day = (d, fields) => ({...row, at:'2026-01-0'+d+'T00:00:00.000Z', ...fields});
+  const rows = parse(encode(day(5,{rpd:100}),day(3,{rpd:undefined,tpm:25}),
+    day(2,{}), day(4,{rpd:0}), day(1,{}),day(3,{model:'other',rpd:500})));
+  const selected = series(rows,'lab','m','rpd');
+  assert.deepEqual(changeIndices(selected,'rpd'),[2,3]);
+  assert.deepEqual(selected.slice(1,3).map(r=>r.at.slice(8,10)),['02','04']);
+  assert.deepEqual(changeIndices(series(rows,'lab','m','tpm'),'tpm'),[]);
+  assert.deepEqual(changeIndices([row,row],'rpd'),[]);
+});

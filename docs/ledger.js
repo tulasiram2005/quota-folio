@@ -33,6 +33,14 @@ const Folio = (() => {
   function series(rows, scope, model, metric) {
     return rows.filter(row => row.scope === scope && row.model === model && metric in row);
   }
-  return { parse, series };
+  // Input is one chronological, metric-filtered workload series.
+  function changeIndices(observations, metric) {
+    const changes = [];
+    for (let i = 1; i < observations.length; i++) {
+      if (observations[i][metric] !== observations[i - 1][metric]) changes.push(i);
+    }
+    return changes;
+  }
+  return { parse, series, changeIndices };
 })();
 if (typeof module !== 'undefined') module.exports = Folio;
