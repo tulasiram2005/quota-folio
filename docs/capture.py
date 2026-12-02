@@ -11,8 +11,11 @@ def capture(headers, scope, model, at=None):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._/-]{0,79}", label):
             raise ValueError("Use a short pseudonym and model identifier.")
     headers = {key.lower(): str(value) for key, value in headers.items()}
+    observed = at if at is not None else datetime.now(timezone.utc)
+    if observed.utcoffset() is None:
+        raise ValueError("Observation time requires an explicit UTC offset.")
     record = dict(version=1, provider="groq", scope=scope, model=model,
-                  at=(at or datetime.now(timezone.utc)).isoformat(timespec="milliseconds").replace("+00:00", "Z"))
+                  at=observed.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"))
     for field, suffix in (("rpd", "requests"), ("tpm", "tokens")):
         value = headers.get("x-ratelimit-limit-" + suffix)
         if value is None:

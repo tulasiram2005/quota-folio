@@ -19,4 +19,5 @@ row = capture(response.headers, "lab-free", model)
 with open("limits.jsonl", "a") as log:
     print(json.dumps(row), file=log)</pre>
 <p>Import the resulting JSONL file. It replaces the example for this tab. Files stay in memory until reload. The first observation is a baseline, and each change compares adjacent reports of the same measure. Missing headers leave gaps in the evidence. Capture timestamps mark when a change was observed. Actual enforcement can differ.</p>
+<p>Try a public incident. <a href="./evidence/groq-2025-07-17.jsonl" download>Download the single-observation replay</a>, then select Import observations. The response establishes a baseline for two limits. A second comparable response would be needed to detect a change.</p>
 <p><a href="https://console.groq.com/docs/rate-limits">Groq header reference</a></p></details></main></body></html>

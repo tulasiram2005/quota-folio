@@ -13,3 +13,12 @@ class CaptureTests(unittest.TestCase):
         for headers in [{}, {"x-ratelimit-limit-tokens": "-1"}]:
             with self.assertRaises(ValueError):
                 capture(headers, "classroom", "model-a")
+
+    def test_offset_and_ambiguous_replay_times(self):
+        from datetime import datetime
+        headers = {"x-ratelimit-limit-tokens": "250000"}
+        local = datetime.fromisoformat("2025-07-17T15:44:08+05:30")
+        self.assertEqual(capture(headers, "public", "model", local)["at"],
+                         "2025-07-17T10:14:08.000Z")
+        with self.assertRaisesRegex(ValueError, "UTC offset"):
+            capture(headers, "public", "model", local.replace(tzinfo=None))
