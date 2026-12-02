@@ -31,3 +31,19 @@ button:disabled{opacity:.65;cursor:wait}
   #bounds div{flex:1 1 180px}
   .axis{flex-wrap:wrap}.toolbar label{min-width:0}
 }
+
+.import-action { display: grid; gap: 6px; justify-items: center; }
+.check-panel { padding: 16px 20px; margin-top: 16px; background: var(--paper); }
+.check-panel summary { font: 22px Georgia, serif; }
+.check-panel form { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.check-panel label { display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
+.check-panel input { font: inherit; background: #0b1b1a; color: var(--ink); padding: 10px; border: 1px solid #73867e; border-radius: 4px; }
+.check-panel input[inputmode] { width: 9em; }
+#verdict:not(:empty) { padding-left: 12px; border-left: 3px solid var(--signal); color: var(--ink); }
+@media(max-width:740px) {
+  .import-action { justify-items: start; }
+  .check-panel { padding: 16px; }
+  .check-panel form { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .check-panel label:first-child,.check-panel button { grid-column: 1/-1; }
+  .check-panel input,.check-panel input[inputmode] { width: 100%; min-width: 0; box-sizing: border-box; }
+}

@@ -24,6 +24,8 @@ function selectWorkload() {
   selectMetric();
 }
 function selectMetric() {
+  el('check-form').reset();
+  el('verdict').textContent = '';
   active = Folio.series(rows,...groups[Number(el('workload').value)],el('metric').value);
   const cursor = el('cursor');
   cursor.max = active.length-1;
@@ -106,18 +108,44 @@ function paint() {
 }
 el('open').onclick = () => el('file').click();
 el('file').onchange = async event => {
-  const file = event.target.files[0];
-  if (!file) return;
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
   el('open').disabled = true;
   try {
-    if (file.size>2_000_000) throw Error('Files must be under 2 MB.');
-    rows = Folio.parse(await file.text());
+    if (files.length > 5000 || files.reduce((sum, file) => sum + file.size, 0) > 2_000_000)
+      throw Error('Choose up to 5,000 files totaling at most 2 MB.');
+    const parts = [];
+    for (const file of files) {
+      const part = (await file.text()).trim();
+      if (!part) throw Error('A selected file is empty. Choose files containing observations.');
+      parts.push(part);
+    }
+    rows = Folio.parse(parts.join('\n'));
     reset();
     el('source').textContent = 'Imported dataset';
     el('status').textContent = rows.length+(rows.length===1 ? ' observation loaded' : ' observations loaded')+' in this tab.';
   } catch (e) { el('status').textContent = e.message; }
   event.target.value = '';
   el('open').disabled = false;
+};
+el('check-form').onsubmit = event => {
+  event.preventDefault();
+  const verdict = el('verdict');
+  try {
+    const time = new Date(el('effective').value+'Z').toISOString();
+    const metric = el('metric').value;
+    const result = Folio.compare(rows,...groups[Number(el('workload').value)],metric,time,
+      Number(el('before').value),Number(el('after').value));
+    if (result.outcome === 'insufficient-coverage') {
+      verdict.textContent = 'Insufficient coverage. Import a report before the recorded time and another at or after it.';
+      return;
+    }
+    const assessment = result.outcome === 'consistent' ? 'Both limits match the record.' : 'The observed limits differ from the record.';
+    verdict.textContent = assessment+' Observed '+fmt.format(result.lastBefore.value)+' at '+result.lastBefore.at+
+      ' and '+fmt.format(result.firstAtOrAfter.value)+' at '+result.firstAtOrAfter.at+'.';
+    el('cursor').value = active.findIndex(row => row.at === result.firstAtOrAfter.at);
+    paint();
+  } catch (error) { verdict.textContent = error.message; }
 };
 el('jump').onchange = () => {
   el('cursor').value = el('jump').value || el('cursor').max;

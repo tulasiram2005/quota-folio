@@ -68,3 +68,5 @@ A public multi-model error report was also reviewed. The repeated quota header b
 ### First capture on macOS
 
 With your Groq organization on the Free plan, run `./pilot/first-capture.command` from this checkout and enter a key for Personal / Default Project at the hidden terminal prompt. The helper makes one short chat request, performs no retries, and writes the sanitized quota observation to a private file under the ignored local-captures directory. Use **Import observations** to inspect it. The helper requires Python 3 and a terminal. It labels the scope for this specific project and assumes you have verified its Free plan.
+
+The browser also supports the pilot check. Import the capture files together, select the workload and measure, and open **Check a recorded configuration change**. Enter the effective time in UTC and both limits from an independent record. The browser and CLI use the same comparison function. Each import replaces the previous selection, sorts observations and deduplicates exact repeats. A conflicting or invalid file leaves the current dataset intact.

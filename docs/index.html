@@ -5,7 +5,7 @@
 <title>Quota Folio · Limit history</title>
 <link rel="stylesheet" href="folio.css"><script defer src="ledger.js"></script><script defer src="app.js"></script></head>
 <body><a class="skip" href="#notebook">Skip to notebook</a><header><a class="brand" href="./index.html"><span class="mark" aria-hidden="true">≋</span> Quota Folio</a><a href="#method">Capture guide</a></header>
-<main id="notebook"><section class="intro"><div><h1>Limit history</h1><p>Find the two reports that bound a change in your Groq quota.</p></div><button id="open">Import observations</button><input type="file" hidden id="file" accept=".jsonl,.ndjson,.txt"></section>
+<main id="notebook"><section class="intro"><div><h1>Limit history</h1><p>Compare Groq captures and find when a reported limit changed.</p></div><div class="import-action"><button id="open" aria-describedby="import-tip">Import observations</button><small id="import-tip">Select one or more JSONL files</small></div><input type="file" multiple hidden id="file" accept=".jsonl,.ndjson,.txt"></section>
 <p role="status" id="status"></p><noscript>This notebook needs JavaScript to read observations locally.</noscript>
 <section class="sheet" aria-label="Observation notebook"><div class="toolbar"><label>Workload <select id="workload"></select></label><label>Measure <select id="metric"></select></label><small id="source">Illustrative dataset</small></div>
 <section class="interval" aria-labelledby="interval-title">
@@ -15,6 +15,15 @@
 <div><dt>First new value</dt><dd id="new-limit"></dd><dd id="new-time"></dd></div></dl>
 </section><div class="figure"><div class="readout"><div id="unit"></div><strong id="value"></strong><p id="change"></p></div><div class="chart"><svg id="plot" role="img" aria-label="Step chart of reported limits. Exact values are in the observation ledger." viewBox="0 0 640 160" preserveAspectRatio="none"></svg><div class="axis"><span id="start"></span><span>Observation order</span><span id="end"></span></div></div></div>
 <div class="scrub"><label for="cursor">Inspect observation</label><input type="range" min="0" value="0" id="cursor"><output id="stamp" for="cursor"></output></div></section>
+<details class="check-panel" id="verify">
+<summary>Check a recorded configuration change</summary>
+<p>Use the effective time and limits from your configuration record. The check uses the selected workload and measure.</p>
+<form id="check-form">
+<label>Effective time (UTC)<input id="effective" type="datetime-local" step="0.001" required></label>
+<label>Old limit<input id="before" type="text" inputmode="numeric" pattern="[0-9]+" required></label>
+<label>New limit<input id="after" type="text" inputmode="numeric" pattern="[0-9]+" required></label>
+<button>Compare reports</button></form>
+<p id="verdict" role="status"></p></details>
 <section class="ledger"><h2>Observation ledger</h2><p id="count"></p><div class="scroll"><table><thead><tr><th>Recorded · UTC</th><th>Reported limit</th><th>Change</th></tr></thead><tbody id="entries"></tbody></table></div><button id="more" hidden>Show earlier observations</button></section>
 <details id="method"><summary>Capture guide &amp; interpretation</summary><p>Download <a download href="./capture.py">capture.py</a> and use it on the response headers of a Groq request your application already makes. Keep the same alias for one organization, project and tier. Change the alias when any of these changes.</p>
 <pre>from capture import capture
@@ -23,6 +32,6 @@ import json
 row = capture(response.headers, "lab-free", model)
 with open("limits.jsonl", "a") as log:
     print(json.dumps(row), file=log)</pre>
-<p>Import the resulting JSONL file. It replaces the example for this tab. Files stay in memory until reload. The first observation is a baseline, and each change compares adjacent reports of the same measure. Missing headers leave gaps in the evidence. Capture timestamps mark when a change was observed. Actual enforcement can differ.</p>
+<p>Select all JSONL files you want to compare in one import. Each import replaces the displayed dataset. Identical observations are counted once. Files stay in memory until reload. The first observation is a baseline, and each change compares adjacent reports of the same measure. Missing headers leave gaps in the evidence. Capture timestamps mark when a change was observed. Actual enforcement can differ.</p>
 <p>Try a public incident. <a href="./evidence/groq-2025-07-17.jsonl" download>Download the single-observation replay</a>, then select Import observations. The response establishes a baseline for two limits. A second comparable response would be needed to detect a change.</p>
 <p><a href="https://console.groq.com/docs/rate-limits">Groq header reference</a></p></details></main></body></html>

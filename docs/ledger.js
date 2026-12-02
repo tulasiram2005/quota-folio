@@ -41,6 +41,25 @@ const Folio = (() => {
     }
     return changes;
   }
-  return { parse, series, changeIndices };
+  function compare(rows, scope, model, metric, time, before, after) {
+    if (!['rpd', 'tpm'].includes(metric)) throw Error('Choose rpd or tpm.');
+    if (![before, after].every(value => Number.isSafeInteger(value) && value >= 0) || before === after)
+      throw Error('Supply two distinct nonnegative integer limits.');
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(time) ||
+        !Number.isFinite(Date.parse(time)) || new Date(time).toISOString() !== time)
+      throw Error('Supply a UTC timestamp such as 2026-01-01T09:00:00.000Z.');
+
+    const observations = series(rows, scope, model, metric);
+    const end = observations.findIndex(row => row.at >= time);
+    const evidence = {scope, model, metric, recordedTime: time, expectedBefore: before, expectedAfter: after};
+    if (end <= 0) return {...evidence, outcome:'insufficient-coverage'};
+    const left = observations[end-1], right = observations[end];
+    return {...evidence,
+      outcome: left[metric] === before && right[metric] === after ? 'consistent' : 'values-differ',
+      lastBefore: {at:left.at, value:left[metric]}, firstAtOrAfter: {at:right.at, value:right[metric]},
+      intervalMilliseconds: Date.parse(right.at)-Date.parse(left.at)
+    };
+  }
+  return { parse, series, changeIndices, compare };
 })();
 if (typeof module !== 'undefined') module.exports = Folio;
