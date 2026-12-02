@@ -50,3 +50,17 @@ Open the capture guide in the notebook, download the single-observation replay a
 ### Locate a change interval
 
 Select a workload and measure. **Jump to change** lists the observed transitions, newest first. Selecting one moves the chart cursor and ledger to the first new value and displays both boundary reports with UTC timestamps. The shaded chart interval spans those two comparable observations. Missing headers can widen that interval. Multiple unobserved changes can occur within it. One record yields a baseline, and a constant series yields no observed transitions. Use an independent configuration history to investigate cause.
+
+### Replay an independently recorded change locally
+
+Before opening a capture, write down the scope, model, measure, old and new limits, and effective UTC time from the configuration record. A ticket creation time can precede the effective time. Record clock precision and any known clock skew separately. Keep the raw incident and operator measurements local.
+
+Run this command from the checkout with Node 20+. The arguments below illustrate the format.
+
+```sh
+node pilot/compare.cjs limits.jsonl lab-free example-model rpd 2026-01-02T09:00:00.000Z 14400 12000
+```
+
+The check uses the last comparable observation strictly before the event and the first at or after it. It reports both values, timestamps and the interval width. **consistent** means those values agree with the independent record. Shared timing alone cannot establish cause. **values-differ** means sufficient observations exist but one or both values disagree. **insufficient-coverage** means at least one side has no comparable observation. Valid comparisons print JSON and exit zero for all three outcomes. Invalid inputs exit nonzero. Use results for operator timing only after the operator submits an independent diagnosis.
+
+A public multi-model error report was also reviewed. The repeated quota header block has the same timestamp, so counting it twice would overstate coverage. [Vane issue 980](https://github.com/ItzCrazyKns/Vane/issues/980)
