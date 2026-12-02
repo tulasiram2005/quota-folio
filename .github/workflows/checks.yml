@@ -1,7 +1,7 @@
 name: Verify notebook
 on:
   push:
-    branches: [main]
+    branches: [main, "codex/**"]
   pull_request:
 permissions:
   contents: read
@@ -17,3 +17,11 @@ jobs:
       - run: python3 -m unittest discover -s tests
       - run: node --test tests/*.test.js
       - run: node --check docs/app.js
+      - name: Verify notebook interactions and accessibility in Chrome
+        working-directory: tests/browser
+        run: |
+          npm ci --ignore-scripts --no-audit
+          python3 -m http.server 8473 --bind 127.0.0.1 --directory ../../docs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          npm test

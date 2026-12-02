@@ -7,6 +7,7 @@ const sample = [14400,14400,14400,12000,12000,12000,16000,16000].map((rpd,i) => 
   at:new Date(Date.UTC(2026,10,1+i,9)).toISOString()
 }));
 let rows = sample, groups = [], active = [], visible = 12;
+let changes = [];
 function options(select, pairs) {
   select.replaceChildren(...pairs.map(([value,label]) => new Option(label,value)));
 }
@@ -26,6 +27,14 @@ function selectMetric() {
   active = Folio.series(rows,...groups[Number(el('workload').value)],el('metric').value);
   const cursor = el('cursor');
   cursor.max = active.length-1;
+  changes = Folio.changeIndices(active, el('metric').value);
+  const choices = changes.slice().reverse().map(index => {
+    const row = active[index];
+    const metric = el('metric').value;
+    return [index, row.at.slice(0,10)+' · '+fmt.format(active[index-1][metric])+' → '+fmt.format(row[metric])];
+  });
+  options(el('jump'), [['','Select a change'], ...choices]);
+  el('jump-label').hidden = changes.length === 0;
   cursor.value = cursor.max;
   cursor.disabled = active.length===1;
   visible = 12;
@@ -43,6 +52,9 @@ function chart(values, idx) {
   const x = i => 6+(values.length===1 ? 0.5 : i/(values.length-1))*628;
   const y = v => 150-v/high*136;
   for (const h of [14,82,150]) add('line',{x1:0,x2:640,y1:h,y2:h,stroke:'#425450','stroke-dasharray':'3 6'});
+  if (idx > 0 && values[idx] !== values[idx-1]) {
+    add('rect',{x:x(idx-1),y:0,width:x(idx)-x(idx-1),height:156,fill:'#87cfdf','fill-opacity':0.12});
+  }
   let d = 'M '+x(0)+' '+y(values[0]);
   values.slice(1).forEach((v,i) => { d += ' H '+x(i+1)+' V '+y(v); });
   add('path',{d,fill:'none',stroke:'#87cfdf','stroke-width':3});
@@ -59,6 +71,24 @@ function paint() {
   el('stamp').textContent = active[idx].at.replace('T',' ').slice(0,19)+' UTC';
   el('start').textContent = active[0].at.slice(0,10);
   el('end').textContent = active.at(-1).at.slice(0,10);
+  const changed = idx > 0 && values[idx] !== values[idx-1];
+  el('jump').value = changed ? String(idx) : '';
+  el('bounds').hidden = !changed;
+  const note = el('interval-note');
+  if (changed) {
+    for (const [prefix, index] of [['old',idx-1],['new',idx]]) {
+      el(prefix+'-limit').textContent = fmt.format(values[index])+' '+(metric==='rpd' ? 'requests/day' : 'tokens/min');
+      el(prefix+'-time').textContent = active[index].at.replace('T',' ').replace('Z',' UTC');
+    }
+    note.textContent = 'The reported value changed between these observations.';
+  } else if (active.length === 1) {
+    note.textContent = 'One observation establishes a baseline. A second report of this measure is needed.';
+  } else if (changes.length === 0) {
+    note.textContent = 'All '+active.length+' comparable observations report the same limit.';
+  } else {
+    note.textContent = changes.length+' observed '+(changes.length===1 ? 'change' : 'changes')+' in this series. Choose one to inspect both reports.';
+  }
+  el('cursor').setAttribute('aria-valuetext', 'Observation '+(idx+1)+' of '+active.length+', '+el('stamp').textContent);
   chart(values,idx);
   const first = Math.max(0,idx-visible+1);
   const entries = [];
@@ -88,6 +118,10 @@ el('file').onchange = async event => {
   } catch (e) { el('status').textContent = e.message; }
   event.target.value = '';
   el('open').disabled = false;
+};
+el('jump').onchange = () => {
+  el('cursor').value = el('jump').value || el('cursor').max;
+  paint();
 };
 el('more').onclick = () => { visible += 50; paint(); };
 el('cursor').oninput = paint;
