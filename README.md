@@ -64,3 +64,7 @@ node pilot/compare.cjs limits.jsonl lab-free example-model rpd 2026-01-02T09:00:
 The check uses the last comparable observation strictly before the event and the first at or after it. It reports both values, timestamps and the interval width. **consistent** means those values agree with the independent record. Shared timing alone cannot establish cause. **values-differ** means sufficient observations exist but one or both values disagree. **insufficient-coverage** means at least one side has no comparable observation. Valid comparisons print JSON and exit zero for all three outcomes. Invalid inputs exit nonzero. Use results for operator timing only after the operator submits an independent diagnosis.
 
 A public multi-model error report was also reviewed. The repeated quota header block has the same timestamp, so counting it twice would overstate coverage. [Vane issue 980](https://github.com/ItzCrazyKns/Vane/issues/980)
+
+### First capture on macOS
+
+With your Groq organization on the Free plan, run `./pilot/first-capture.command` from this checkout and enter a key for Personal / Default Project at the hidden terminal prompt. The helper makes one short chat request, performs no retries, and writes the sanitized quota observation to a private file under the ignored local-captures directory. Use **Import observations** to inspect it. The helper requires Python 3 and a terminal. It labels the scope for this specific project and assumes you have verified its Free plan.
